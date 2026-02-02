@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>স্টক ও ডেলিভারি ম্যানেজমেন্ট</title>
+<style>
+body{
+    font-family: Arial;
+    background:#f4f6f8;
+    padding:15px;
+}
+h2{text-align:center;}
+input,button{
+    width:100%;
+    padding:10px;
+    margin:5px 0;
+}
+button{
+    background:#0d6efd;
+    color:#fff;
+    border:none;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:#fff;
+    margin-top:10px;
+}
+th,td{
+    border:1px solid #999;
+    padding:6px;
+    text-align:center;
+}
+th{background:#e9ecef;}
+.action-btn{
+    padding:5px;
+    margin:2px;
+    cursor:pointer;
+}
+.edit{background:#ffc107;}
+.delete{background:#dc3545;color:white;}
+.total{
+    margin-top:10px;
+    font-weight:bold;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<h2>স্টক ও ডেলিভারি হিসাব</h2>
+
+<input id="customer" placeholder="কাস্টমার নাম">
+<input id="product" placeholder="পণ্যের নাম">
+<input type="number" id="stock" placeholder="মোট স্টক">
+<input type="number" id="delivery" placeholder="ডেলিভারি">
+
+<button onclick="addData()">ডাটা যোগ করুন</button>
+
+<table>
+<thead>
+<tr>
+<th>কাস্টমার</th>
+<th>পণ্য</th>
+<th>স্টক</th>
+<th>ডেলিভারি</th>
+<th>বাকি</th>
+<th>একশন</th>
+</tr>
+</thead>
+<tbody id="dataBody"></tbody>
+</table>
+
+<div class="total">
+মোট বাকি স্টক: <span id="totalStock">0</span>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("stockData")) || [];
+
+function saveData(){
+    localStorage.setItem("stockData", JSON.stringify(data));
+}
+
+function render(){
+    let body="";
+    let total=0;
+    data.forEach((d,i)=>{
+        let remain=d.stock-d.delivery;
+        total+=remain;
+        body+=`
+        <tr>
+            <td>${d.customer}</td>
+            <td>${d.product}</td>
+            <td>${d.stock}</td>
+            <td>${d.delivery}</td>
+            <td>${remain}</td>
+            <td>
+                <button class="action-btn edit" onclick="editData(${i})">Edit</button>
+                <button class="action-btn delete" onclick="deleteData(${i})">Delete</button>
+            </td>
+        </tr>`;
+    });
+    document.getElementById("dataBody").innerHTML=body;
+    document.getElementById("totalStock").innerText=total;
+}
+
+function addData(){
+    let customer=customerInput.value;
+    let product=productInput.value;
+    let stock=parseInt(stockInput.value);
+    let delivery=parseInt(deliveryInput.value);
+
+    if(!customer||!product||isNaN(stock)||isNaN(delivery)){
+        alert("সব তথ্য দিন");
+        return;
+    }
+
+    data.push({customer,product,stock,delivery});
+    saveData();
+    render();
+
+    customerInput.value="";
+    productInput.value="";
+    stockInput.value="";
+    deliveryInput.value="";
+}
+
+function deleteData(i){
+    if(confirm("ডিলিট করবেন?")){
+        data.splice(i,1);
+        saveData();
+        render();
+    }
+}
+
+function editData(i){
+    let d=data[i];
+    customerInput.value=d.customer;
+    productInput.value=d.product;
+    stockInput.value=d.stock;
+    deliveryInput.value=d.delivery;
+    data.splice(i,1);
+    saveData();
+    render();
+}
+
+const customerInput=document.getElementById("customer");
+const productInput=document.getElementById("product");
+const stockInput=document.getElementById("stock");
+const deliveryInput=document.getElementById("delivery");
+
+render();
+</script>
+
+</body>
+</html>
+<div class="total">
+    <p>মোট কাস্টমার: <span id="totalCustomer">0</span></p>
+    <p>মোট পণ্য: <span id="totalProduct">0</span></p>
+    <p>মোট স্টক: <span id="sumStock">0</span></p>
+    <p>মোট ডেলিভারি: <span id="sumDelivery">0</span></p>
+    <p>মোট বাকি স্টক: <span id="totalStock">0</span></p>
+</div>
+<script>
+function render(){
+    let body="";
+    let totalRemain=0;
+    let sumStock=0;
+    let sumDelivery=0;
+
+    let customers=new Set();
+    let products=new Set();
+
+    data.forEach((d,i)=>{
+        let remain=d.stock-d.delivery;
+        totalRemain+=remain;
+        sumStock+=d.stock;
+        sumDelivery+=d.delivery;
+
+        customers.add(d.customer);
+        products.add(d.product);
+
+        body+=`
+        <tr>
+            <td>${d.customer}</td>
+            <td>${d.product}</td>
+            <td>${d.stock}</td>
+            <td>${d.delivery}</td>
+            <td>${remain}</td>
+            <td>
+                <button onclick="editData(${i})">Edit</button>
+                <button onclick="deleteData(${i})">Delete</button>
+            </td>
+        </tr>`;
+    });
+
+    document.getElementById("dataBody").innerHTML=body;
+
+    document.getElementById("totalCustomer").innerText=customers.size;
+    document.getElementById("totalProduct").innerText=products.size;
+    document.getElementById("sumStock").innerText=sumStock;
+    document.getElementById("sumDelivery").innerText=sumDelivery;
+    document.getElementById("totalStock").innerText=totalRemain;
+}
+</script>
+<h3>কাস্টমার ভিত্তিক Summary</h3>
+<table>
+<thead>
+<tr>
+<th>কাস্টমার</th>
+<th>মোট স্টক</th>
+<th>মোট ডেলিভারি</th>
+<th>মোট বাকি</th>
+</tr>
+</thead>
+<tbody id="customerSummary"></tbody>
+</table>
+
+<h3>পণ্য ভিত্তিক Summary</h3>
+<table>
+<thead>
+<tr>
+<th>পণ্য</th>
+<th>মোট স্টক</th>
+<th>মোট ডেলিভারি</th>
+<th>মোট বাকি</th>
+</tr>
+</thead>
+<tbody id="productSummary"></tbody>
+</table>
+<input id="searchBox" placeholder="কাস্টমার বা পণ্যের নাম দিয়ে সার্চ করুন" onkeyup="render()">
+<script>
+function render(){
+    let search = document.getElementById("searchBox").value.toLowerCase();
+
+    let body="";
+    let customerMap={};
+    let productMap={};
+
+    data.forEach((d,i)=>{
+        let match =
+            d.customer.toLowerCase().includes(search) ||
+            d.product.toLowerCase().includes(search);
+
+        if(!match) return;
+
+        let remain = d.stock - d.delivery;
+
+        // Main Table
+        body+=`
+        <tr>
+            <td>${d.customer}</td>
+            <td>${d.product}</td>
+            <td>${d.stock}</td>
+            <td>${d.delivery}</td>
+            <td>${remain}</td>
+            <td>
+                <button onclick="editData(${i})">Edit</button>
+                <button onclick="deleteData(${i})">Delete</button>
+            </td>
+        </tr>`;
+
+        // Customer Summary
+        if(!customerMap[d.customer]){
+            customerMap[d.customer]={stock:0,delivery:0,remain:0};
+        }
+        customerMap[d.customer].stock+=d.stock;
+        customerMap[d.customer].delivery+=d.delivery;
+        customerMap[d.customer].remain+=remain;
+
+        // Product Summary
+        if(!productMap[d.product]){
+            productMap[d.product]={stock:0,delivery:0,remain:0};
+        }
+        productMap[d.product].stock+=d.stock;
+        productMap[d.product].delivery+=d.delivery;
+        productMap[d.product].remain+=remain;
+    });
+
+    document.getElementById("dataBody").innerHTML=body;
+
+    // Customer Summary Render
+    let cHTML="";
+    for(let c in customerMap){
+        cHTML+=`
+        <tr>
+            <td>${c}</td>
+            <td>${customerMap[c].stock}</td>
+            <td>${customerMap[c].delivery}</td>
+            <td>${customerMap[c].remain}</td>
+        </tr>`;
+    }
+    document.getElementById("customerSummary").innerHTML=cHTML;
+
+    // Product Summary Render
+    let pHTML="";
+    for(let p in productMap){
+        pHTML+=`
+        <tr>
+            <td>${p}</td>
+            <td>${productMap[p].stock}</td>
+            <td>${productMap[p].delivery}</td>
+            <td>${productMap[p].remain}</td>
+        </tr>`;
+    }
+    document.getElementById("productSummary").innerHTML=pHTML;
+}
+</script>
+<script>
+function render(){
+    let search = document.getElementById("searchBox").value.toLowerCase();
+
+    let body="";
+    let customerMap={};
+    let productMap={};
+
+    data.forEach((d,i)=>{
+        let match = true;
+
+        if(search){
+            match =
+                d.customer.toLowerCase().includes(search) ||
+                d.product.toLowerCase().includes(search);
+        }
+
+        if(!match) return;
+
+        let remain = d.stock - d.delivery;
+
+        // Main Table
+        body += `
+        <tr>
+            <td>${d.customer}</td>
+            <td>${d.product}</td>
+            <td>${d.stock}</td>
+            <td>${d.delivery}</td>
+            <td>${remain}</td>
+            <td>
+                <button onclick="editData(${i})">Edit</button>
+                <button onclick="deleteData(${i})">Delete</button>
+            </td>
+        </tr>`;
+
+        // Customer Summary
+        if(!customerMap[d.customer]){
+            customerMap[d.customer]={stock:0,delivery:0,remain:0};
+        }
+        customerMap[d.customer].stock+=d.stock;
+        customerMap[d.customer].delivery+=d.delivery;
+        customerMap[d.customer].remain+=remain;
+
+        // Product Summary
+        if(!productMap[d.product]){
+            productMap[d.product]={stock:0,delivery:0,remain:0};
+        }
+        productMap[d.product].stock+=d.stock;
+        productMap[d.product].delivery+=d.delivery;
+        productMap[d.product].remain+=remain;
+    });
+
+    document.getElementById("dataBody").innerHTML = body;
+
+    // Customer Summary
+    let cHTML="";
+    for(let c in customerMap){
+        cHTML += `
+        <tr>
+            <td>${c}</td>
+            <td>${customerMap[c].stock}</td>
+            <td>${customerMap[c].delivery}</td>
+            <td>${customerMap[c].remain}</td>
+        </tr>`;
+    }
+    document.getElementById("customerSummary").innerHTML = cHTML;
+
+    // Product Summary
+    let pHTML="";
+    for(let p in productMap){
+        pHTML += `
+        <tr>
+            <td>${p}</td>
+            <td>${productMap[p].stock}</td>
+            <td>${productMap[p].delivery}</td>
+            <td>${productMap[p].remain}</td>
+        </tr>`;
+    }
+    document.getElementById("productSummary").innerHTML = pHTML;
+}
+
+// সার্চ টাইপ করলে সাথে সাথে আপডেট
+document.getElementById("searchBox").addEventListener("keyup", render);
+</script><script>
+function render(){
+    let body="";
+    let customerMap={};
+    let productMap={};
+
+    data.forEach((d,i)=>{
+        let remain = d.stock - d.delivery;
+
+        // Main Table
+        body+=`
+        <tr>
+            <td>${d.customer}</td>
+            <td>${d.product}</td>
+            <td>${d.stock}</td>
+            <td>${d.delivery}</td>
+            <td>${remain}</td>
+            <td>
+                <button onclick="editData(${i})">Edit</button>
+                <button onclick="deleteData(${i})">Delete</button>
+            </td>
+        </tr>`;
+
+        // Customer Summary
+        if(!customerMap[d.customer]){
+            customerMap[d.customer]={stock:0,delivery:0,remain:0};
+        }
+        customerMap[d.customer].stock+=d.stock;
+        customerMap[d.customer].delivery+=d.delivery;
+        customerMap[d.customer].remain+=remain;
+
+        // Product Summary
+        if(!productMap[d.product]){
+            productMap[d.product]={stock:0,delivery:0,remain:0};
+        }
+        productMap[d.product].stock+=d.stock;
+        productMap[d.product].delivery+=d.delivery;
+        productMap[d.product].remain+=remain;
+    });
+
+    document.getElementById("dataBody").innerHTML=body;
+
+    // Customer Summary
+    let cHTML="";
+    for(let c in customerMap){
+        cHTML+=`
+        <tr>
+            <td>${c}</td>
+            <td>${customerMap[c].stock}</td>
+            <td>${customerMap[c].delivery}</td>
+            <td>${customerMap[c].remain}</td>
+        </tr>`;
+    }
+    document.getElementById("customerSummary").innerHTML=cHTML;
+
+    // Product Summary
+    let pHTML="";
+    for(let p in productMap){
+        pHTML+=`
+        <tr>
+            <td>${p}</td>
+            <td>${productMap[p].stock}</td>
+            <td>${productMap[p].delivery}</td>
+            <td>${productMap[p].remain}</td>
+        </tr>`;
+    }
+    document.getElementById("productSummary").innerHTML=pHTML;
+}
+</script>
+function addData(){
+    let customer=customerInput.value;
+    let product=productInput.value;
+    let stock=parseInt(stockInput.value);
+    let delivery=parseInt(deliveryInput.value);
+
+    if(!customer||!product||isNaN(stock)||isNaN(delivery)){
+        alert("সব তথ্য দিন");
+        return;
+    }
+
+    data.push({customer,product,stock,delivery});
+    saveData();
+    render(); // 
+
+    customerInput.value="";
+    productInput.value="";
+    stockInput.value="";
+    deliveryInput.value="";
+}function deleteData(i){
+    data.splice(i,1);
+    saveData();
+    render(); // সাথে সাথে summary আপডেট
+}
+
+function editData(i){
+    let d=data[i];
+    customerInput.value=d.customer;
+    productInput.value=d.product;
+    stockInput.value=d.stock;
+    deliveryInput.value=d.delivery;
+    data.splice(i,1);
+    saveData();
+    render(); // সাথে সাথে summary আপডেট
+}
+
+
