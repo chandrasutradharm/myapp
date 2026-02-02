@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ব্যবসার হিসাব</title>
+<style>
+body{font-family:sans-serif;background:#f4f6f8;margin:0;padding:10px}
+h2{text-align:center}
+.card{background:#fff;padding:10px;border-radius:10px;margin-bottom:10px}
+input,select,button{width:100%;padding:8px;margin:4px 0}
+button{background:#0d6efd;color:#fff;border:none;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid #ccc;padding:5px;text-align:center}
+th{background:#eee}
+.due{color:red;font-weight:bold}
+.rcv{color:green;font-weight:bold}
+.price{color:#000;font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<h2>📒 ব্যবসার হিসাব</h2>
+
+<div class="card">
+<input id="date" type="date">
+<input id="product" placeholder="পণ্যের নাম">
+<input id="price" type="number" placeholder="পণ্যের মূল্য">
+<input id="name" placeholder="কাস্টমারের নাম">
+<input id="rcv" type="number" placeholder="আদায়">
+<button onclick="addData()">➕ যোগ করুন</button>
+</div>
+
+<div class="card">
+<b>📊 মোট সামারি</b><br>
+মোট মূল্য: <span id="totalPrice">0</span> টাকা<br>
+মোট আদায়: <span id="totalRcv">0</span> টাকা<br>
+মোট বকেয়া: <span id="totalDue">0</span> টাকা
+</div>
+
+<div class="card">
+<b>👤 কাস্টমার অনুযায়ী হিসাব</b>
+<select id="customerSelect" onchange="customerLedger()">
+<option value="">-- কাস্টমার নির্বাচন করুন --</option>
+</select>
+<div id="customerSummary"></div>
+</div>
+
+<div class="card">
+<table>
+<thead>
+<tr>
+<th>তারিখ</th>
+<th>পণ্য</th>
+<th>মূল্য</th>
+<th>নাম</th>
+<th>আদায়</th>
+<th>বকেয়া</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("hisab")) || [];
+
+function addData(){
+  let d=date.value;
+  let p=product.value;
+  let pr=Number(price.value||0);
+  let n=name.value;
+  let r=Number(rcv.value||0);
+  let du = pr - r;
+
+  if(!n || !p) return alert("পণ্যের নাম ও কাস্টমারের নাম লিখুন");
+
+  data.push({d,p,pr,n,r,du});
+  localStorage.setItem("hisab",JSON.stringify(data));
+
+  date.value=product.value=price.value=name.value=rcv.value="";
+  loadCustomers(); showAll();
+}
+
+function showAll(){
+  let t=document.getElementById("table");
+  t.innerHTML="";
+  let tp=0,tr=0,td=0;
+
+  data.forEach(x=>{
+    tp+=x.pr; tr+=x.r; td+=x.du;
+    t.innerHTML+=`
+    <tr>
+      <td>${x.d||""}</td>
+      <td>${x.p}</td>
+      <td class="price">${x.pr}</td>
+      <td>${x.n}</td>
+      <td class="rcv">${x.r}</td>
+      <td class="due">${x.du}</td>
+    </tr>`;
+  });
+
+  totalPrice.innerText=tp;
+  totalRcv.innerText=tr;
+  totalDue.innerText=td;
+}
+
+function loadCustomers(){
+  let c=[...new Set(data.map(x=>x.n))];
+  customerSelect.innerHTML='<option value="">-- কাস্টমার নির্বাচন করুন --</option>';
+  c.forEach(n=>{
+    customerSelect.innerHTML+=`<option>${n}</option>`;
+  });
+}
+
+function customerLedger(){
+  let n=customerSelect.value;
+  if(!n){customerSummary.innerHTML=""; return;}
+  let list=data.filter(x=>x.n===n);
+  let tp=list.reduce((a,b)=>a+b.pr,0);
+  let r=list.reduce((a,b)=>a+b.r,0);
+  let du=list.reduce((a,b)=>a+b.du,0);
+
+  customerSummary.innerHTML=`
+  <b>${n}</b><br>
+  মোট মূল্য: ${tp} টাকা<br>
+  মোট আদায়: <span class="rcv">${r}</span> টাকা<br>
+  মোট বকেয়া: <span class="due">${du}</span> টাকা`;
+}
+
+loadCustomers(); showAll();
+</script>
+
+</body>
+</html>
